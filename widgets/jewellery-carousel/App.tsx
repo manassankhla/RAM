@@ -27,13 +27,19 @@ export const App: React.FC = () => {
 
     // Extract products directly from the tool output
     const getProducts = (openaiObj: any): McpOutput | null => {
-      if (!openaiObj || !openaiObj.toolOutput) return null;
+      console.log("[Widget] Received window.openai:", JSON.stringify(openaiObj, null, 2));
+      if (!openaiObj) return null;
 
       try {
         const output = openaiObj.toolOutput;
+        
+        // Check if structuredContent is directly on openaiObj
+        if (openaiObj.structuredContent?.products) {
+           return { products: openaiObj.structuredContent.products };
+        }
 
-        // If the Apps SDK provides structuredContent
-        if (output.structuredContent) {
+        // If the Apps SDK provides structuredContent inside toolOutput
+        if (output && output.structuredContent) {
           if (output.structuredContent.products) {
             return { products: output.structuredContent.products };
           }
@@ -41,6 +47,12 @@ export const App: React.FC = () => {
             return { error: output.structuredContent.error };
           }
         }
+        
+        // Fallback: Check if toolOutput ITSELF is the structured content
+        if (output && output.products) {
+          return { products: output.products };
+        }
+
       } catch (err) {
         console.error("[Widget] Failed to extract products:", err);
       }
