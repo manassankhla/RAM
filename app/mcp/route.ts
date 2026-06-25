@@ -1,5 +1,7 @@
 import { createMcpHandler } from "mcp-handler";
 import { z } from "zod";
+import fs from "fs";
+import path from "path";
 import { getRecommendations as recommendProducts } from "../../lib/recommendation";
 import {
   InputSchema,
@@ -12,6 +14,43 @@ import {
 } from "./helpers";
 
 const handler = createMcpHandler(async (server) => {
+  // 1. Register the widget resource so ChatGPT can resolve output templates
+  server.resource(
+    "widget",
+    "ui://widget/jewellery-carousel",
+    {
+      mimeType: "text/html+skybridge",
+      description: "Jewellery carousel widget user interface",
+    },
+    async (uri) => {
+      try {
+        const filePath = path.join(
+          process.cwd(),
+          "public",
+          "widgets",
+          "jewellery-carousel",
+          "index.html"
+        );
+        
+        const htmlContent = fs.readFileSync(filePath, "utf-8");
+
+        return {
+          contents: [
+            {
+              uri: uri.toString(),
+              mimeType: "text/html+skybridge",
+              text: htmlContent,
+            },
+          ],
+        };
+      } catch (err) {
+        logError(new Error(`Failed to read widget resource: ${err instanceof Error ? err.message : err}`));
+        throw err;
+      }
+    }
+  );
+
+  // 2. Expose the jewellery recommendation tool
   server.registerTool(
     "search_jewellery",
     {
