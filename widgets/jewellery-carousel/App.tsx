@@ -25,44 +25,24 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    // Parser to extract products from different possible shapes of window.openai.toolOutput
-    const parseMcpOutput = (rawOutput: any): McpOutput | null => {
-      if (!rawOutput) return null;
+    // Extract products directly from the tool output
+    const getProducts = (openaiObj: any): McpOutput | null => {
+      if (!openaiObj || !openaiObj.toolOutput) return null;
 
       try {
-        // Case 1: If it's already an object with products
-        if (typeof rawOutput === "object" && Array.isArray(rawOutput.products)) {
-          return rawOutput as McpOutput;
-        }
+        const output = openaiObj.toolOutput;
 
-        // Case 2: If it's a string representation of the JSON response
-        if (typeof rawOutput === "string") {
-          const parsed = JSON.parse(rawOutput);
-          if (parsed && (Array.isArray(parsed.products) || parsed.error)) {
-            return parsed as McpOutput;
+        // If the Apps SDK provides structuredContent
+        if (output.structuredContent) {
+          if (output.structuredContent.products) {
+            return { products: output.structuredContent.products };
           }
-          // If the parsed string is a standard MCP message block: { content: [...] }
-          if (parsed && parsed.content && Array.isArray(parsed.content)) {
-            const textBlock = parsed.content.find((c: any) => c.type === "text");
-            if (textBlock && textBlock.text) {
-              return JSON.parse(textBlock.text) as McpOutput;
-            }
-          }
-          return null;
-        }
-
-        // Case 3: If it's a standard MCP response object structure: { content: [ { type: "text", text: "..." } ] }
-        if (typeof rawOutput === "object") {
-          const content = rawOutput.content || (rawOutput.result && rawOutput.result.content);
-          if (Array.isArray(content)) {
-            const textBlock = content.find((c: any) => c.type === "text");
-            if (textBlock && textBlock.text) {
-              return JSON.parse(textBlock.text) as McpOutput;
-            }
+          if (output.structuredContent.error) {
+            return { error: output.structuredContent.error };
           }
         }
       } catch (err) {
-        console.error("[Widget] Failed to parse toolOutput:", err);
+        console.error("[Widget] Failed to extract products:", err);
       }
 
       return null;
@@ -72,7 +52,7 @@ export const App: React.FC = () => {
       const openai = (window as any).openai;
       if (!openai) return;
 
-      const output = parseMcpOutput(openai.toolOutput);
+      const output = getProducts(openai);
       if (output) {
         setIsLoading(false);
         if (output.error) {

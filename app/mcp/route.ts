@@ -103,20 +103,23 @@ const handler = createMcpHandler(async (server) => {
         const duration = Date.now() - startTime;
         logSuccess(products.length, duration);
 
-        // 7. Return structured JSON only
+        // 7. Return structured JSON with minimal text, structuredContent, and metadata
         return {
           content: [
             {
               type: "text" as const,
-              text: JSON.stringify({ products }),
+              text: "Here are the luxury jewellery recommendations based on your styling profile.",
             },
           ],
+          structuredContent: {
+            products,
+          },
           // Apps SDK Metadata configuration for downstream widget rendering
           _meta: {
             "openai/outputTemplate": "ui://widget/jewellery-carousel",
             "openai/resultCanProduceWidget": true,
           },
-        };
+        } as any;
       } catch (error) {
         // 8. Log internal error and return
         logError(error);
